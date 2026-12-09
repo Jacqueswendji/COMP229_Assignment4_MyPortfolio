@@ -23,7 +23,7 @@ function Home() {
           <p>
             My mission is to continue developing my software development
             skills and use technology to create practical, reliable, and
-            useful solutions.
+            useful solutions. I am also passionate about artificial intelligence, full-stack development, and building innovative software applications.
           </p>
         </div>
 
