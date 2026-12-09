@@ -1,0 +1,41 @@
+name: Portfolio CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand({ping:1})'"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/PortfolioCI
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - run: npm ci
+      - run: npm ci --prefix client
+      - run: node --test tests/unit.test.js
+      - run: node --test tests/api.test.js
+      - run: npm run build
+      - name: Start application
+        run: |
+          export JWT_SECRET=$(openssl rand -hex 32)
+          export ADMIN_PASSWORD=$(openssl rand -hex 24)
+          npm start > server.log 2>&1 &
+          for i in {1..60}; do curl -fsS http://localhost:3000/api/health && exit 0; sleep 1; done
+          cat server.log; exit 1
+      - run: npx --yes --package cypress@15.0.0 cypress run --config-file cypress.config.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-test-evidence
+          path: |
+            cypress/screenshots
+            cypress/videos
+            server.log
